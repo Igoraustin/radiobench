@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "Se você usar o RadioBench, cite-o como abaixo."
+type: software
+title: "RadioBench"
+abstract: "Ferramenta para uma instituição avaliar modelos de IA para laudo de radiologia com os seus próprios exames, laudos e critérios, sem que os dados saiam dela."
+authors:
+  - family-names: "Martins"
+    given-names: "Igor Austin F."
+version: "0.4.0"
+license: MIT
+repository-code: "https://github.com/Igoraustin/radiobench"
+keywords:
+  - radiologia
+  - radiografia de tórax
+  - avaliação de modelos
+  - modelos de visão e linguagem

@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "radiobench"
+version = "0.4.0"
+description = "Avaliação de modelos de IA para laudo radiológico, com os exames e os critérios da própria instituição"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Igor Austin F Martins" }]
+requires-python = ">=3.11"
+dependencies = [
+    "pydicom>=2.4",
+    "numpy>=1.26",
+    "Pillow>=10",
+    # Execution engine. Pinned on purpose: a new version only enters after the privacy checks pass again.
+    "inspect-ai==0.3.297",
+    "openai>=1.60",
+    "PyYAML>=6",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+# Decoders for DICOM images stored compressed (JPEG, JPEG 2000). pylibjpeg-libjpeg is GPL-licensed.
+comprimido = ["pylibjpeg>=2", "pylibjpeg-libjpeg>=2", "pylibjpeg-openjpeg>=2"]
+
+[project.urls]
+Repositorio = "https://github.com/Igoraustin/radiobench"
+
+[project.scripts]
+radiobench = "radiobench.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--import-mode=importlib -p no:cacheprovider"

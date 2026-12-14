@@ -1,0 +1,30 @@
+# Instala o RadioBench a partir de uma cópia limpa do repositório e roda os testes.
+# Os testes não usam a rede (só um modelo falso nesta mesma máquina) e não criam arquivo de exame nem de laudo.
+name: testes
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+        python: ["3.11", "3.13"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Instalar
+        run: python -m pip install ".[dev]"
+      - name: O programa abre
+        run: radiobench --versao
+      - name: Testes
+        run: python -m pytest -q

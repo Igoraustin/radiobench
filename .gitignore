@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.egg-info/
+.venv/
+.pytest_cache/
+build/
+dist/
+
+# Nenhum dado entra neste repositório: exames, laudos, resultados e chaves ficam fora.
+# As pastas de dados começam com "/" (só a raiz) para nunca esconder uma pasta de código de mesmo nome.
+/entrada/
+/saida/
+/estudos/
+/padrao/
+/modelos.yaml
+# Arquivos de um estudo, onde quer que estejam (alguns trazem texto de laudo ou endereço de servidor).
+estudo.yaml
+protocolo.md
+laudo.txt
+laudos.csv
+inventario.txt
+para_revisar.txt
+compilado.json
+conferencia.json
+conjuntos.json
+leituras.jsonl
+teste_aberto.json
+respostas.jsonl
+diario.jsonl
+trava.json
+sal.txt
+painel.html
+*.dcm
+*.dicom
+*.png
+*.jpg
+*.jpeg
+*.zip
+*.sqlite
+*.eval
+.env
+.env.*
