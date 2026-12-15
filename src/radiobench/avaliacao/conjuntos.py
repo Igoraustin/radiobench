@@ -8,7 +8,9 @@ Rules:
   - policy simulation uses the tuning set only;
   - the panel shows the tuning set. The test set stays closed until `radiobench painel --abrir-teste`,
     and every opening is recorded. An opening is valid for one standard and for the models that had
-    answers at that moment: change the standard, or add a model, and the test set is closed again.
+    answers at that moment, each with the configuration it had (where it is served, the name asked for,
+    the generation settings and the prompt). Change the standard, add a model, or point the same alias
+    to another model, and the test set is closed again.
 """
 from __future__ import annotations
 
@@ -79,17 +81,24 @@ def aberturas(estudo: Estudo) -> list[dict]:
         return []
 
 
-def aberto_para(estudo: Estudo, padrao_hash: str, modelo: str) -> bool:
-    return any(a.get("padrao") == padrao_hash and modelo in a.get("modelos", []) for a in aberturas(estudo))
+def aberto_para(estudo: Estudo, padrao_hash: str, modelo: str, configuracao: str | None) -> bool:
+    """Was the test set opened for this standard and for this model as it is configured today?
+    `configuracao` is the digest of what the model's counted answers are bound to (see
+    `rodar.configuracao_efetiva`); a model with no counted answer has none and is never open. An opening
+    recorded by an older version, with the alias only, no longer counts."""
+    return bool(configuracao) and any(
+        a.get("padrao") == padrao_hash and isinstance(a.get("modelos"), dict) and a["modelos"].get(modelo) == configuracao
+        for a in aberturas(estudo))
 
 
-def abrir_teste(estudo: Estudo, padrao_hash: str, modelos: list[str]) -> bool:
-    """Record that the test set was opened for this standard and these models. Returns False when it was
-    already open for all of them (nothing new is recorded)."""
-    if all(aberto_para(estudo, padrao_hash, m) for m in modelos):
+def abrir_teste(estudo: Estudo, padrao_hash: str, modelos: dict[str, str | None]) -> bool:
+    """Record that the test set was opened for this standard and these models, {alias: configuration}.
+    Returns False when it was already open for all of them (nothing new is recorded)."""
+    modelos = {m: c for m, c in modelos.items() if c}
+    if all(aberto_para(estudo, padrao_hash, m, c) for m, c in modelos.items()):
         return False
     lista = aberturas(estudo) + [{"quando": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                                  "padrao": padrao_hash, "modelos": sorted(modelos), "versao": __version__}]
+                                  "padrao": padrao_hash, "modelos": dict(sorted(modelos.items())), "versao": __version__}]
     estudo.saida.mkdir(parents=True, exist_ok=True)
     _arquivo_aberturas(estudo).write_text(json.dumps(lista, ensure_ascii=False, indent=1), encoding="utf-8")
     return True

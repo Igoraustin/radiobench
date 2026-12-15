@@ -201,6 +201,12 @@ def test_referencia_e_medidas():
     assert m["estados"] == {"DRAFT": 3, "RETIDO": 2, "INCERTO": 0, "INVALIDA": 0, "ERRO_API": 1}
     assert m["respondidos"] == 5 and (m["estabilidade"]["k"], m["estabilidade"]["n"]) == (1, 5)
     assert (m["texto_identico"]["k"], m["texto_identico"]["n"]) == (1, 3)  # E1 equal; E2 lost its chronic line; E4 differs
+    # the fixed text is chosen outside, in the tuning set, and used as given; without one it does not apply
+    assert m["texto_fixo_identico"]["n"] == 0 and m["texto_fixo_identico"]["valor"] is None
+    assert met.texto_mais_comum(ref, ["E1", "E2", "E6"]) == ref["E1"]["texto"] and met.texto_mais_comum(ref, ["E5"]) is None
+    assert met.texto_mais_comum(ref, ["E4", "E2"]) == ref["E2"]["texto"]  # a tie: the first in exam order
+    fixo = met.medir(julgados, ref, list(laudos), ref["E2"]["texto"])["texto_fixo_identico"]
+    assert (fixo["k"], fixo["n"]) == (1, 3)  # only E2, although another text is more frequent in these exams
     assert m["por_achado"]["secao_1.achado_b"] == {"exames": 1, "encaminhou_certo": 1, "descreveu_certo": 1}
     assert m["por_achado"]["secao_2.achado_c"] == {"exames": 1, "encaminhou_certo": 0, "descreveu_certo": 0}
     assert m["por_achado"]["fora_do_padrao"] == {"exames": 1, "encaminhou_certo": 1, "descreveu_certo": None}

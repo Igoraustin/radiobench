@@ -1,8 +1,21 @@
 # RadioBench
 
-O RadioBench serve para uma instituição testar modelos de IA que ajudam no laudo radiológico, usando os próprios exames, os próprios laudos e os próprios critérios. Ele roda dentro da instituição: os exames não precisam sair de lá.
+Teste modelos de IA para laudo radiológico com os exames, os laudos e os critérios da sua instituição.
 
-A pergunta que ele responde: **para que parte dos exames um modelo pode preparar um pré-laudo, e com que risco?**
+O RadioBench é um programa de código aberto. Ele roda nos computadores da instituição e manda as imagens só para o modelo que a TI configurar, que pode ser um servidor interno. Assim os exames não precisam sair de lá.
+
+Ele responde a perguntas práticas:
+
+- Para que parte dos exames um modelo pode preparar um pré-laudo, e com que risco?
+- Quais achados o modelo deixa passar?
+- Entre dois modelos, qual vai melhor nos mesmos exames?
+- O modelo dá a mesma resposta quando vê a mesma imagem duas vezes?
+- O que muda se eu mudar o critério que retém um exame?
+- Quanto custa rodar?
+
+Os resultados vêm com intervalo de confiança, e a comparação entre modelos é pareada. Parte dos exames fica reservada para um teste final, fechado até você abrir. Os casos em que o modelo e o laudo discordam podem ser relidos às cegas por um radiologista.
+
+Hoje ele funciona para RX de tórax, com um método. O que já foi verificado e o que ainda falta está logo abaixo.
 
 > **Avisos**
 > - É uma ferramenta de pesquisa e avaliação. Não é um produto médico.
@@ -11,13 +24,13 @@ A pergunta que ele responde: **para que parte dos exames um modelo pode preparar
 
 ## Em que pé está
 
-Versão 0.4.0. Os quatro passos funcionam para RX de tórax, com um método: o modelo preenche um formulário, em duas rodadas.
+Versão 0.4.1. Os quatro passos funcionam para RX de tórax, com um método: o modelo preenche um formulário, em duas rodadas.
 
 | Passo | Comando | O que faz |
 |---|---|---|
 | 1. Escolher os testes | `radiobench novo-estudo` | Poucas perguntas, com resposta sugerida. Trava as regras do estudo. |
 | 2. Juntar o necessário | `radiobench conferir` | Confere exames, laudos, modelos e padrão de laudo, e diz o que falta. |
-| 3. Rodar | `radiobench rodar` | Mostra o plano e o custo, pede confirmação e roda. Não paga duas vezes pela mesma chamada. |
+| 3. Rodar | `radiobench rodar` | Mostra o plano e o custo estimado, pede confirmação e roda. Resposta já guardada não é pedida de novo. |
 | 4. Ver o resultado | `radiobench painel` | Gera um arquivo HTML só com números e códigos de exame. Mostra o conjunto de ajuste; o de teste fica fechado até a confirmação final. |
 
 **O que já foi verificado, e como.** O RadioBench foi conferido num lote real de 296 exames em PNG, com as respostas de um modelo guardadas de um estudo anterior: as 296 decisões saíram iguais, uma a uma. A execução completa foi conferida com exames reais e um modelo falso local.

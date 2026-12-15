@@ -74,8 +74,8 @@ Continuar? [s/N]:
 Enquanto roda, uma barra mostra o andamento. Em outra janela, `radiobench` mostra a mesma barra.
 
 - **Pode interromper.** O que já respondeu fica guardado. Rode `radiobench rodar` de novo e ele continua de onde parou.
-- **Falhou alguma chamada?** Rode de novo: só o que falhou é tentado outra vez.
-- **Teto de custo.** Ele para antes do lote que ultrapassaria o teto do estudo.
+- **Falhou alguma chamada?** Rode de novo: só o que falhou é tentado outra vez. O provedor pode cobrar pela tentativa que falhou.
+- **Teto de custo.** O custo é uma estimativa, feita com os preços do `modelos.yaml`. A execução confere o gasto a cada 20 exames e para antes do lote que passaria do teto, então o gasto pode passar um pouco dele. Modelo sem preço informado não tem teto.
 
 ## Passo 4. Ver o resultado
 
@@ -91,7 +91,7 @@ Ele gera `saida/painel.html`. Abra no navegador. O painel só tem números e có
 radiobench painel --abrir-teste
 ```
 
-A abertura fica registrada no estudo e aparece no painel. Se depois dela você mudar o padrão ou acrescentar um modelo, o teste fecha de novo, e o painel passa a mostrar quantas vezes foi aberto.
+A abertura fica registrada no estudo e aparece no painel. Se depois dela você mudar o padrão, acrescentar um modelo ou apontar o mesmo apelido para outro modelo, o teste fecha de novo, e o painel avisa. Ele também mostra quantas vezes o teste foi aberto.
 
 Para acompanhar enquanto roda, use `radiobench painel --vivo`. Ele abre uma página só nesta máquina, que se atualiza sozinha. Enquanto a execução não termina, ela mostra andamento, falhas e custo, e esconde as métricas.
 

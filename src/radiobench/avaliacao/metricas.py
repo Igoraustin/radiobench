@@ -91,8 +91,17 @@ def julgar_modelo(padrao: dict, modelo: str, exames: list[str], guardadas: dict,
     return saida
 
 
-def medir(julgados: dict[str, dict], ref: dict[str, dict], exames: list[str]) -> dict:
-    """Every number of the panel for one model on one set of exams."""
+def texto_mais_comum(ref: dict[str, dict], exames: list[str]) -> str | None:
+    """The most frequent whole report text among these exams (ties: the first in exam order). None when no
+    report is fully inside the standard."""
+    textos = collections.Counter(ref[e]["texto"] for e in sorted(exames) if e in ref and ref[e]["texto"])
+    return textos.most_common(1)[0][0] if textos else None
+
+
+def medir(julgados: dict[str, dict], ref: dict[str, dict], exames: list[str], texto_fixo: str | None = None) -> dict:
+    """Every number of the panel for one model on one set of exams. `texto_fixo` is the fixed text the
+    model's pre-report is compared with; it is chosen outside, in the tuning set, so that in the test set
+    it is a text decided before seeing the test reports. Without it that comparison does not apply."""
     ex = [e for e in exames if e in julgados and e in ref]
     draft = [e for e in ex if julgados[e]["estado"] == formulario.DRAFT]
     pos = [e for e in ex if ref[e]["positivo"]]
@@ -103,8 +112,6 @@ def medir(julgados: dict[str, dict], ref: dict[str, dict], exames: list[str]) ->
     respondidos = [e for e in ex if julgados[e]["estado"] in (formulario.DRAFT, "RETIDO", "INCERTO")]
 
     # text of the pre-report, in the exams sent to DRAFT whose original report is fully inside the standard
-    textos = collections.Counter(ref[e]["texto"] for e in ex if ref[e]["texto"])
-    fixo = textos.most_common(1)[0][0] if textos else None
     com_texto = [e for e in draft if ref[e]["texto"]]
     identicos = sum(julgados[e]["pre_laudo"] == ref[e]["texto"] for e in com_texto)
 
@@ -132,7 +139,7 @@ def medir(julgados: dict[str, dict], ref: dict[str, dict], exames: list[str]) ->
         "sensibilidade_so_respondidos": taxa(sum(e in respondidos for e in retidos_pos), sum(e in respondidos for e in pos)),
         "estabilidade": taxa(sum(julgados[e]["mudou_entre_rodadas"] for e in respondidos), len(respondidos)),
         "texto_identico": taxa(identicos, len(com_texto)),
-        "texto_fixo_identico": taxa(sum(ref[e]["texto"] == fixo for e in com_texto), len(com_texto)),
+        "texto_fixo_identico": taxa(sum(ref[e]["texto"] == texto_fixo for e in com_texto), len(com_texto)) if texto_fixo else taxa(0, 0),
         "por_achado": por_achado,
     }
 

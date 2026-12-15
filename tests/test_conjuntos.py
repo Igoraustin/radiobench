@@ -120,18 +120,62 @@ def test_painel_mostra_so_o_ajuste_ate_o_teste_ser_aberto(rodado, capsys):
     html = (rodado.saida / "painel.html").read_text(encoding="utf-8")
     assert "<h2>Conjunto de teste" in html and "Conjunto de teste aberto" in html and "Aberturas registradas neste estudo: 1" in html
     assert main(["--pasta", pasta, "painel", "--abrir-teste", "--sim"]) == 0  # opening again records nothing new
-    assert len(conjuntos.aberturas(rodado)) == 1 and conjuntos.aberturas(rodado)[0]["modelos"] == ["m"]
+    registro = conjuntos.aberturas(rodado)
+    assert len(registro) == 1 and list(registro[0]["modelos"]) == ["m"] and registro[0]["modelos"]["m"]
 
 
 def test_abertura_vale_para_um_padrao_e_para_os_modelos_daquele_momento(rodado):
     h = padrao_cmd.carregar_compilado(rodado)["_resumo"]["hash"]
-    assert conjuntos.abrir_teste(rodado, h, ["m"]) and not conjuntos.abrir_teste(rodado, h, ["m"])
-    assert conjuntos.aberto_para(rodado, h, "m")
-    assert not conjuntos.aberto_para(rodado, "outro-padrao", "m")   # the standard changed: closed again
-    assert not conjuntos.aberto_para(rodado, h, "modelo-novo")      # a model added later: closed for it
-    assert conjuntos.abrir_teste(rodado, h, ["m", "modelo-novo"]) and len(conjuntos.aberturas(rodado)) == 2
+    c = painel.calcular(rodado)["_configuracao"]["m"]
+    assert conjuntos.abrir_teste(rodado, h, {"m": c}) and not conjuntos.abrir_teste(rodado, h, {"m": c})
+    assert conjuntos.aberto_para(rodado, h, "m", c)
+    assert not conjuntos.aberto_para(rodado, "outro-padrao", "m", c)     # the standard changed: closed again
+    assert not conjuntos.aberto_para(rodado, h, "modelo-novo", "c2")     # a model added later: closed for it
+    assert not conjuntos.aberto_para(rodado, h, "m", "outra-config")     # the same alias, another model: closed
+    assert not conjuntos.aberto_para(rodado, h, "m", None)               # no counted answer: nothing to open
+    assert not conjuntos.abrir_teste(rodado, h, {"sem-resposta": None})  # and nothing is recorded for it
+    assert conjuntos.abrir_teste(rodado, h, {"m": c, "modelo-novo": "c2"}) and len(conjuntos.aberturas(rodado)) == 2
     dados = painel.calcular(rodado)
     assert "mais de uma vez" in painel.pagina(dados)
+
+
+def test_abertura_gravada_so_com_o_apelido_nao_vale_mais(rodado):
+    """An opening written by a version that recorded the alias only says nothing about which model it was."""
+    h = padrao_cmd.carregar_compilado(rodado)["_resumo"]["hash"]
+    (rodado.saida / "teste_aberto.json").write_text(json.dumps([{"quando": "x", "padrao": h, "modelos": ["m"]}]), encoding="utf-8")
+    dados = painel.calcular(rodado)
+    assert dados["teste_aberto"] == {"m": False}
+    assert "fechou de novo" in painel.pagina(dados)
+
+
+def test_mesmo_apelido_apontado_para_outro_modelo_fecha_o_teste(rodado):
+    pasta = str(rodado.pasta)
+    assert main(["--pasta", pasta, "painel", "--abrir-teste", "--sim"]) == 0
+    assert painel.calcular(rodado)["teste_aberto"] == {"m": True}
+    # the same alias, the same exams, answered again by a model with another configuration
+    padrao = padrao_cmd.carregar_compilado(rodado)
+    exames = sorted(conjuntos.fixar(rodado)["divisao"])
+    vinc = rodar.vinculos_esperados(padrao, None, rodar.digitais_das_imagens(rodado, exames, "PA"))
+    for x in exames:
+        outro = {**vinc[x], "modelo": "outra-configuracao"}
+        rodar.guardar(rodado, "m", [motor.Resposta(x, n, "ok", LIMPA, vinculo=outro) for n in (1, 2)], padrao["_resumo"]["hash"])
+    dados = painel.calcular(rodado)
+    assert dados["teste_aberto"] == {"m": False}
+    html = painel.pagina(dados)
+    assert "<h2>Conjunto de teste" not in html and "fechou de novo" in html
+    assert main(["--pasta", pasta, "painel", "--abrir-teste", "--sim"]) == 0  # opening again is a new record
+    assert len(conjuntos.aberturas(rodado)) == 2 and painel.calcular(rodado)["teste_aberto"] == {"m": True}
+
+
+def test_texto_fixo_e_escolhido_no_ajuste_e_nao_muda_no_teste(rodado, monkeypatch):
+    """Tuning-set reports say one thing and test-set reports another: the fixed text is the tuning one in both."""
+    divisao = conjuntos.fixar(rodado)["divisao"]
+    monkeypatch.setattr(padrao_cmd, "linhas_dos_laudos",
+                        lambda e: {x: ["FRASE NORMAL 1."] if c == "ajuste" else ["FRASE B."] for x, c in divisao.items()})
+    medidas = painel.calcular(rodado)["modelos"]["m"]["medidas"]
+    n_ajuste, n_teste = (sum(c == g for c in divisao.values()) for g in ("ajuste", "teste"))
+    assert (medidas["ajuste"]["texto_fixo_identico"]["k"], medidas["ajuste"]["texto_fixo_identico"]["n"]) == (n_ajuste, n_ajuste)
+    assert (medidas["teste"]["texto_fixo_identico"]["k"], medidas["teste"]["texto_fixo_identico"]["n"]) == (0, n_teste)
 
 
 def test_teste_nao_abre_antes_de_a_execucao_terminar(rodado):

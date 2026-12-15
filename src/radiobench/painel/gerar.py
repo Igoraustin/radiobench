@@ -59,22 +59,26 @@ def calcular(estudo: Estudo, politica: dict | None = None) -> dict:
     # A stored answer counts only if it is bound to the image, the prompt and the model configuration of today.
     digitais = rodar.digitais_das_imagens(estudo, exames, resumo.get("incidencia", ""))
     configurados = {m.id: m for m in mod.carregar(estudo.pasta)}
-    julgados, ignoradas = {}, {}
+    julgados, ignoradas, configuracao = {}, {}, {}
     for m in modelos:
         esperados = rodar.vinculos_esperados(base, configurados.get(m), digitais)
         aceita = lambda e, d, esp=esperados, cm=m in configurados: e in esp and rodar.vale(d, esp[e], conferir_modelo=cm)
         julgados[m] = met.julgar_modelo(padrao, m, exames, guardadas, aceita)
         ignoradas[m] = sum(1 for (mid, e, _), d in guardadas.items() if mid == m and e in conj and not aceita(e, d))
+        configuracao[m] = rodar.configuracao_efetiva(
+            [d for (mid, e, _), d in guardadas.items() if mid == m and e in conj and aceita(e, d)])
     diario = motor.diario(estudo)
     estado = rodar.ler_estado(estudo) or {"modelos": {}}
     # blind re-reading: what the reader saw in the exams read again, judged under the same policy
     lista_releitura = releitura.ler_lista(estudo) or []
     relidos = releitura.achados_da_releitura(estudo, padrao)
+    # the fixed text the pre-report is compared with is chosen in the tuning set and used as it is in the test set
+    texto_fixo = met.texto_mais_comum(ref, grupos["ajuste"])
     por_modelo = {}
     for m in modelos:
         linhas = [l for l in diario if l["modelo"] == m and l["comando"] == "rodar"]
         por_modelo[m] = {
-            "medidas": {g: met.medir(julgados[m], ref, ex) for g, ex in grupos.items()},
+            "medidas": {g: met.medir(julgados[m], ref, ex, texto_fixo) for g, ex in grupos.items()},
             "custo_usd": round(sum(l["custo_usd"] for l in linhas), 4),
             "chamadas_novas": sum(l["chamadas_novas"] for l in linhas),
             "segundos": estado["modelos"].get(m, {}).get("segundos"),
@@ -92,8 +96,10 @@ def calcular(estudo: Estudo, politica: dict | None = None) -> dict:
         "modelos": por_modelo,
         "divisao_por": ("paciente" if exames and all(v == "paciente" for v in fixo["por"].values()) else
                         "exame" if all(v == "exame" for v in fixo["por"].values()) else "mista"),
-        # the test set is shown for a model only after it was opened for this standard and this model
-        "teste_aberto": {m: conjuntos.aberto_para(estudo, base["_resumo"]["hash"], m) for m in modelos},
+        # the test set is shown for a model only after it was opened for this standard and for this model
+        # as it is configured today: the same alias pointed to another model is closed again
+        "teste_aberto": {m: conjuntos.aberto_para(estudo, base["_resumo"]["hash"], m, configuracao[m]) for m in modelos},
+        "_configuracao": configuracao,
         "releitura": {"lista": len(lista_releitura), "lidos": sum(e in relidos for e in lista_releitura),
                       "por_modelo": {m: {g: releitura.contar(julgados[m], ref, relidos, grupos[g]) for g in ("ajuste", "teste")}
                                      for m in modelos}},
@@ -187,6 +193,10 @@ def pagina(d: dict, *, so_andamento: bool = False, atualizar_s: int = 0) -> str:
         partes.append(f"<p class=meta><b>Conjunto de teste: {n_teste} exames, fechado.</b> Tudo abaixo é do conjunto de ajuste. "
                       "Quando o modelo, o padrão e a política estiverem escolhidos, abra o teste com "
                       "<code>radiobench painel --abrir-teste</code>. A abertura fica registrada.</p>")
+        if d["aberturas"]:
+            partes.append(f"<p class=atencao>O conjunto de teste já foi aberto {len(d['aberturas'])} vez(es) neste estudo e "
+                          "fechou de novo, porque o padrão de laudo, o prompt ou a configuração do modelo mudou depois da "
+                          "abertura. Abrir outra vez enfraquece a confirmação.</p>")
     elif n_teste:
         vezes = len(d["aberturas"])
         partes.append(f"<p class=meta><b>Conjunto de teste aberto</b> para: {e(', '.join(visiveis['teste']))}. "
@@ -237,9 +247,10 @@ def pagina(d: dict, *, so_andamento: bool = False, atualizar_s: int = 0) -> str:
 
         linhas = [[e(m), _pct(v["texto_identico"]), _pct(v["texto_fixo_identico"])] for m, v in medidas.items()]
         partes.append("<h3>Texto do pré-laudo, nos exames que foram para DRAFT</h3>" + _tabela(
-            ["Modelo", "Pré-laudo do modelo idêntico ao laudo original", "Texto fixo mais comum do serviço idêntico ao laudo original"], linhas))
-        partes.append("<p class=meta>O laudo original entra já escrito com as frases canônicas do padrão. Um modelo só se paga como "
-                      "redator se superar o texto fixo.</p>")
+            ["Modelo", "Pré-laudo do modelo idêntico ao laudo original", "Texto fixo (o laudo mais comum do conjunto de ajuste) idêntico ao laudo original"], linhas))
+        partes.append("<p class=meta>O laudo original entra já escrito com as frases canônicas do padrão. O texto fixo é o laudo "
+                      "inteiro mais frequente no conjunto de ajuste, e é o mesmo nos dois conjuntos: no teste ele não é "
+                      "escolhido de novo. Um modelo só se paga como redator se superar o texto fixo.</p>")
 
         for m, v in medidas.items():
             if v["por_achado"]:
@@ -316,7 +327,8 @@ def abrir_teste(estudo: Estudo) -> tuple[bool, list[str], int]:
                         "com tudo pronto.")
     padrao_hash = padrao_cmd.carregar_compilado(estudo)["_resumo"]["hash"]
     modelos = sorted(dados["modelos"])
-    return conjuntos.abrir_teste(estudo, padrao_hash, modelos), modelos, dados["tamanhos"]["teste"]
+    return (conjuntos.abrir_teste(estudo, padrao_hash, {m: dados["_configuracao"][m] for m in modelos}),
+            modelos, dados["tamanhos"]["teste"])
 
 
 def lista_de_releitura(estudo: Estudo) -> tuple[list[str], bool]:

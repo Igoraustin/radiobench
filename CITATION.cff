@@ -6,7 +6,7 @@ abstract: "Ferramenta para uma instituição avaliar modelos de IA para laudo de
 authors:
   - family-names: "Martins"
     given-names: "Igor Austin F."
-version: "0.4.0"
+version: "0.4.1"
 license: MIT
 repository-code: "https://github.com/Igoraustin/radiobench"
 keywords:

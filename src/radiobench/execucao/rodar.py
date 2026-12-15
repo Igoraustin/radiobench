@@ -13,6 +13,7 @@ exam's answer any more: it is neither reused here nor counted in the panel.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import time
 from dataclasses import dataclass
@@ -62,6 +63,14 @@ def vale(linha: dict, esperado: dict, *, conferir_modelo: bool = True) -> bool:
     v = linha.get("vinculo") or {}
     partes = ("imagens", "pedido", "modelo") if conferir_modelo else ("imagens", "pedido")
     return bool(v) and all(v.get(k) == esperado.get(k) for k in partes)
+
+
+def configuracao_efetiva(linhas: list[dict]) -> str | None:
+    """One digest for what a model's answers are bound to, apart from the images: the prompt and the model
+    configuration. The same alias pointed to another model, or asked with another prompt, gives another
+    digest. None when there is no answer."""
+    pares = sorted({f"{(l.get('vinculo') or {}).get('pedido')}|{(l.get('vinculo') or {}).get('modelo')}" for l in linhas})
+    return hashlib.sha256("\n".join(pares).encode("utf-8")).hexdigest() if pares else None
 
 
 def digitais_das_imagens(estudo: Estudo, exames: list[str], incidencia: str) -> dict[str, str]:

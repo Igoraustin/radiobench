@@ -24,7 +24,7 @@ modelos:
 - **endereco:** onde o modelo atende.
 - **nome:** como o servidor chama o modelo.
 - **chave_env:** o **nome** da variável de ambiente que guarda a chave. Modelo local sem chave não precisa.
-- **preços:** opcionais. Com eles, o RadioBench calcula o custo e respeita o teto do estudo.
+- **preços:** opcionais. Com eles, o RadioBench estima o custo (tokens informados pelo servidor vezes estes preços) e para antes de passar do teto do estudo. Sem eles, o modelo roda sem conta de custo e sem teto.
 
 ## A chave nunca fica no arquivo
 
@@ -56,6 +56,6 @@ O teste comparação precisa de pelo menos dois modelos funcionando. Os outros p
 
 ## O que fica gravado
 
-- As respostas dos modelos ficam em `saida/cache/`, dentro da pasta do estudo, para que a mesma chamada nunca seja paga duas vezes.
+- As respostas dos modelos ficam em `saida/cache/`, dentro da pasta do estudo. Uma resposta guardada não é pedida de novo enquanto a imagem, o prompt e a configuração do modelo forem os mesmos.
 - O arquivo `saida/diario.jsonl` anota cada execução: quando, qual modelo, quantas chamadas novas, quantas vieram do cache e o custo.
 - As imagens dos exames não entram nos registros do RadioBench.
