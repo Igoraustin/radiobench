@@ -6,7 +6,7 @@ O RadioBench é um programa de código aberto. É executado nos computadores da 
 
 O programa responde a perguntas práticas:
 
-- Para que parcela dos exames um modelo pode preparar um pré-laudo, e com que risco?
+- Para que parcela dos exames um modelo pode preparar um pré-laudo?
 - Quais achados o modelo deixa de apontar?
 - Entre dois modelos, qual tem melhor desempenho nos mesmos exames?
 - O modelo dá a mesma resposta ao avaliar a mesma imagem duas vezes?
@@ -110,8 +110,8 @@ As respostas do passo 1 são travadas antes da execução de qualquer modelo. De
 
 ## Implementação
 
-As chamadas aos modelos são feitas por meio do [Inspect AI](https://inspect.aisi.org.uk), em versão fixa, com o registro de imagens desativado. O usuário não precisa conhecê-lo.
+As calls aos modelos são feitas por meio do [Inspect AI](https://inspect.aisi.org.uk).
 
 ## Licença
 
-MIT. Copyright (c) 2026 Igor Austin F Martins. Consulte [LICENSE](LICENSE).
+MIT. Copyright (c) 2026.  [LICENSE](LICENSE).
