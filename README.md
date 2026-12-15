@@ -1,51 +1,53 @@
 # RadioBench
 
-Teste modelos de IA para laudo radiológico com os exames, os laudos e os critérios da sua instituição.
+Avaliação de modelos de inteligência artificial para laudo radiológico, com os exames, os laudos e os critérios da própria instituição.
 
-O RadioBench é um programa de código aberto. Ele roda nos computadores da instituição e manda as imagens só para o modelo que a TI configurar, que pode ser um servidor interno. Assim os exames não precisam sair de lá.
+O RadioBench é um programa de código aberto. É executado nos computadores da instituição e envia as imagens apenas ao modelo configurado pela equipe de TI, que pode ser um servidor interno. Dessa forma, os exames não precisam sair da instituição.
 
-Ele responde a perguntas práticas:
+O programa responde a perguntas práticas:
 
-- Para que parte dos exames um modelo pode preparar um pré-laudo, e com que risco?
-- Quais achados o modelo deixa passar?
-- Entre dois modelos, qual vai melhor nos mesmos exames?
-- O modelo dá a mesma resposta quando vê a mesma imagem duas vezes?
-- O que muda se eu mudar o critério que retém um exame?
-- Quanto custa rodar?
+- Para que parcela dos exames um modelo pode preparar um pré-laudo, e com que risco?
+- Quais achados o modelo deixa de apontar?
+- Entre dois modelos, qual tem melhor desempenho nos mesmos exames?
+- O modelo dá a mesma resposta ao avaliar a mesma imagem duas vezes?
+- O que muda quando se altera o critério que retém um exame?
+- Qual é o custo da execução?
 
-Os resultados vêm com intervalo de confiança, e a comparação entre modelos é pareada. Parte dos exames fica reservada para um teste final, fechado até você abrir. Os casos em que o modelo e o laudo discordam podem ser relidos às cegas por um radiologista.
-
-Hoje ele funciona para RX de tórax, com um método. O que já foi verificado e o que ainda falta está logo abaixo.
+Os resultados são apresentados com intervalo de confiança, e a comparação entre modelos é pareada. Parte dos exames fica reservada para um teste final, que permanece fechado até ser aberto pelo responsável pelo estudo. Os casos em que o modelo e o laudo discordam podem ser relidos às cegas por um radiologista.
 
 > **Avisos**
-> - É uma ferramenta de pesquisa e avaliação. Não é um produto médico.
+> - Ferramenta de pesquisa e avaliação. Não é um produto médico.
 > - O radiologista sempre assina o laudo.
-> - Nenhum exame, laudo, resultado ou chave entra neste repositório.
+> - Nenhum exame, laudo, resultado ou chave de acesso é incluído neste repositório.
 
-## Em que pé está
+## Estado atual
 
-Versão 0.4.1. Os quatro passos funcionam para RX de tórax, com um método: o modelo preenche um formulário, em duas rodadas.
+Versão 0.4.1, em fase experimental. O fluxo completo está implementado para radiografia de tórax, com um método de avaliação: o modelo preenche um formulário, em duas rodadas.
 
-| Passo | Comando | O que faz |
+| Passo | Comando | Função |
 |---|---|---|
-| 1. Escolher os testes | `radiobench novo-estudo` | Poucas perguntas, com resposta sugerida. Trava as regras do estudo. |
-| 2. Juntar o necessário | `radiobench conferir` | Confere exames, laudos, modelos e padrão de laudo, e diz o que falta. |
-| 3. Rodar | `radiobench rodar` | Mostra o plano e o custo estimado, pede confirmação e roda. Resposta já guardada não é pedida de novo. |
-| 4. Ver o resultado | `radiobench painel` | Gera um arquivo HTML só com números e códigos de exame. Mostra o conjunto de ajuste; o de teste fica fechado até a confirmação final. |
+| 1. Escolher os testes | `radiobench novo-estudo` | Registra as regras do estudo a partir de poucas perguntas, com resposta sugerida, e as trava. |
+| 2. Juntar o necessário | `radiobench conferir` | Verifica exames, laudos, modelos e padrão de laudo, e lista as pendências. |
+| 3. Rodar | `radiobench rodar` | Apresenta o plano e o custo estimado, solicita confirmação e executa. Respostas já armazenadas não são solicitadas novamente. |
+| 4. Ver o resultado | `radiobench painel` | Gera um arquivo HTML que contém apenas números e códigos de exame. Apresenta o conjunto de ajuste; o conjunto de teste permanece fechado até a confirmação final. |
 
-**O que já foi verificado, e como.** O RadioBench foi conferido num lote real de 296 exames em PNG, com as respostas de um modelo guardadas de um estudo anterior: as 296 decisões saíram iguais, uma a uma. A execução completa foi conferida com exames reais e um modelo falso local.
+### Verificação realizada
 
-**O que ainda não foi verificado com exame real:**
+O programa foi verificado com um lote real de 296 exames em formato PNG, a partir das respostas de um modelo armazenadas em um estudo anterior: as 296 decisões foram reproduzidas, uma a uma. A execução completa foi verificada com exames reais e um modelo simulado, executado localmente.
 
-- a leitura de arquivos DICOM, tanto a checagem de identificação no cabeçalho quanto a conversão da imagem. Antes de confiar nele com DICOM, confira o resultado numa amostra;
-- uma execução inteira contra um modelo de verdade, pela rede;
-- o comportamento da rede dentro de um hospital. Confirme com o firewall que nada sai além do endereço do modelo.
+### Verificação pendente
 
-O que ele ainda não faz está no fim do [METODO.md](METODO.md).
+Os itens abaixo ainda não foram verificados com exames reais:
 
-## Instalar
+- Leitura de arquivos DICOM, o que inclui a checagem de identificação no cabeçalho e a conversão da imagem. Recomenda-se conferir o resultado em uma amostra antes do uso com DICOM.
+- Execução completa com um modelo real, pela rede.
+- Comportamento da rede em ambiente hospitalar. Recomenda-se confirmar, no firewall, que não há tráfego além do endereço do modelo.
 
-Precisa de Python 3.11 ou mais novo.
+As funções ainda não implementadas estão listadas ao final do [METODO.md](METODO.md).
+
+## Instalação
+
+Requer Python 3.11 ou mais recente.
 
 ```
 git clone https://github.com/Igoraustin/radiobench.git
@@ -53,17 +55,17 @@ cd radiobench
 pip install .
 ```
 
-## Começar
+## Primeiros passos
 
-O RadioBench trabalha só com os exames reais da instituição, já anonimizados. Ele não traz exames de exemplo.
+O RadioBench trabalha apenas com os exames reais da instituição, já anonimizados. Não acompanha exames de exemplo.
 
-Crie uma pasta para o estudo, fora deste repositório (o RadioBench recusa uma pasta que esteja dentro de um repositório git), entre nela e rode:
+Crie uma pasta para o estudo, fora deste repositório (o RadioBench recusa uma pasta que esteja dentro de um repositório git), entre nela e execute:
 
 ```
 radiobench novo-estudo
 ```
 
-Daí em diante, o comando `radiobench`, sozinho, é o único que você precisa lembrar. Ele mostra onde o estudo está e qual é o próximo passo:
+A partir daí, o comando `radiobench`, sem argumentos, mostra a situação do estudo e indica o próximo passo:
 
 ```
 ESTUDO rx-torax-01
@@ -93,9 +95,9 @@ meu-estudo/
   saida/          o que o RadioBench gera, inclusive o painel
 ```
 
-As respostas do passo 1 ficam travadas antes de qualquer modelo rodar. Assim as regras de um estudo não mudam depois que os resultados aparecem.
+As respostas do passo 1 são travadas antes da execução de qualquer modelo. Dessa forma, as regras de um estudo não mudam depois que os resultados são conhecidos.
 
-## Para ler depois
+## Documentação
 
 - [COMECE_AQUI.md](COMECE_AQUI.md): os quatro passos, um por um.
 - [COMO_COLOCAR_EXAMES.md](COMO_COLOCAR_EXAMES.md): como organizar as imagens e os laudos.
@@ -106,10 +108,10 @@ As respostas do passo 1 ficam travadas antes de qualquer modelo rodar. Assim as 
 - [CITATION.cff](CITATION.cff): como citar.
 - [AGENTS.md](AGENTS.md): regras para quem programa aqui, pessoa ou assistente de IA.
 
-## Por dentro
+## Implementação
 
-As chamadas aos modelos passam pelo [Inspect AI](https://inspect.aisi.org.uk), em versão fixa, com o registro de imagens desligado. O usuário não precisa conhecê-lo.
+As chamadas aos modelos são feitas por meio do [Inspect AI](https://inspect.aisi.org.uk), em versão fixa, com o registro de imagens desativado. O usuário não precisa conhecê-lo.
 
 ## Licença
 
-MIT. Copyright (c) 2026 Igor Austin F Martins. Veja [LICENSE](LICENSE).
+MIT. Copyright (c) 2026 Igor Austin F Martins. Consulte [LICENSE](LICENSE).
