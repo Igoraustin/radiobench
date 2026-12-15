@@ -1,8 +1,8 @@
 # RadioBench
 
-Avaliação de modelos de inteligência artificial para laudo radiológico, com os exames, os laudos e os critérios da própria instituição.
+Avaliação de modelos de inteligência artificial para a pesquisa de drafts de laudos radiológicos.
 
-O RadioBench é um programa de código aberto. É executado nos computadores da instituição e envia as imagens apenas ao modelo configurado pela equipe de TI, que pode ser um servidor interno. Dessa forma, os exames não precisam sair da instituição.
+O RadioBench é um programa de código aberto. É executado nos computadores da instituição e envia as imagens apenas ao modelo configurado pela equipe de TI, que pode ser um servidor interno. 
 
 O programa responde a perguntas práticas:
 
